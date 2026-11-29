@@ -103,3 +103,30 @@ The following hardware is part of the KS0555 chassis/shield as documented in [RE
 1. **Shared `D13` Pin:** `ULTRASONIC_ECHO_PIN` and the Uno onboard `LED_PIN` both use `D13`. `readUltrasonicCm()` explicitly sets `pinMode(ULTRASONIC_ECHO_PIN, INPUT)` before each measurement to avoid contention.
 2. **Shared `D0`/`D1` UART:** The HM-10 / BT24 Bluetooth module shares hardware `Serial` (`D0`/`D1`) with the USB-to-Serial programmer. Disconnect the Bluetooth module if sketch uploads over USB fail.
 3. **Battery Divider on `A0`:** `Program.ino` assumes a `2:1` resistor divider (`BAT_DIVIDER_RATIO = 2.0f`) connected to `A0` so the `6.0V`–`8.4V` pack stays within the ATmega328P's `5V` ADC limit.
+
+---
+
+## 6. Wiring & Pin-Routing Diagram
+
+```mermaid
+flowchart LR
+    subgraph Left["Analog & I2C Header (A0–A5)"]
+        BAT["2S 7.4V Battery Pack<br/>10kΩ + 10kΩ Divider"] -->|"A0 (Analog ADC)"| MCU
+        LDR["Left & Right Photocells<br/>(Kit Light Sensors)"] -.->|"A1 (L) / A2 (R)"| MCU
+        RGB["Expansion: WS2812B RGB<br/>or Relocated Echo"] -.->|"A3 (Free)"| MCU
+        MAT["8×16 AiP1640 LED Matrix<br/>(+ Optional I2C IMU)"] -->|"A4 (SDA) / A5 (SCL)"| MCU
+    end
+
+    MCU["Keyestudio V4.0<br/>ATmega328P + KS0555 Shield"]
+
+    subgraph Right["Digital & PWM Header (D0–D13)"]
+        MCU <-->|"D0 (RX) / D1 (TX) @ 9600"| BLE["HM-10 / BT24 BLE<br/>(Service FFE0 / Char FFE1)"]
+        MCU -->|"D2 (MR_Ctrl) / D5 (MR_PWM~)"| MOT_R["Right Track DC Motor<br/>(H-Bridge Driver)"]
+        MCU -->|"D4 (ML_Ctrl) / D6 (ML_PWM~)"| MOT_L["Left Track DC Motor<br/>(H-Bridge Driver)"]
+        MCU -.->|"D3 (RECV_PIN)"| IR["38 kHz NEC IR Receiver"]
+        MCU -.->|"D11 (L) / D7 (M) / D8 (R)"| LINE["3-Ch IR Line Tracker<br/>(Line & Cliff Sensor)"]
+        MCU -.->|"D9 (Free)"| BUZ["Buzzer / 2nd Tilt Servo"]
+        MCU -->|"D10 (PWM Servo)"| SRV["9G Turret Pan Servo<br/>(85° / 120° / 175°)"]
+        MCU <-->|"D12 (Trig) / D13 (Echo)"| SONAR["HC-SR04 Ultrasonic Sensor"]
+    end
+```
